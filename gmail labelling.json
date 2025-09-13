@@ -1,0 +1,432 @@
+{
+  "name": "gmail labelling",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -384,
+        -32
+      ],
+      "id": "de7b866b-08db-43ad-8084-30bf70d60b60",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "eOVwpKdqeALWZheJ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        -256
+      ],
+      "id": "ca359bee-5a70-48b2-88ad-524af6aee4c7",
+      "name": "When clicking ‘Execute workflow’",
+      "executeOnce": false,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -160,
+        -256
+      ],
+      "id": "7183c2be-b306-43ec-9360-2194dffd5e1a",
+      "name": "Get many messages",
+      "webhookId": "90beb752-54ba-40f4-a3e6-d85d7837e61f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "eOVwpKdqeALWZheJ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        64,
+        -256
+      ],
+      "id": "54d4337c-e54e-4668-a583-fc4abd16df3b",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "name": "Replace Me",
+      "typeVersion": 1,
+      "position": [
+        864,
+        -400
+      ],
+      "id": "03177ae0-9a85-40d2-8879-180032b4e7bb"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0d51a1a1-48ce-45a3-9a9c-e978a92e50f8",
+              "name": "sender_email",
+              "value": "={{ $json.from.value[0].address }}",
+              "type": "string"
+            },
+            {
+              "id": "bfc0de9f-9176-49f3-a7f4-cdd98c247b6d",
+              "name": "sender_name",
+              "value": "={{ $json.from.value[0].name }}",
+              "type": "string"
+            },
+            {
+              "id": "19cd4816-e7ef-43a0-ba5c-11c49d9605c9",
+              "name": "email_subject",
+              "value": "={{ $json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "865970fe-349f-4a80-a7e6-b7283814dbed",
+              "name": "email_body",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "40400696-a38d-4372-9b8e-f702e2c4f6d6",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        -32
+      ],
+      "id": "203e8fb3-a718-4a06-9e7b-bcd2053d326c",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "resource": "label",
+        "limit": 500
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        432,
+        -32
+      ],
+      "id": "d7ac3889-4a4e-469f-9e5e-74b8ed5c18b2",
+      "name": "Get many labels",
+      "webhookId": "c7c21fc6-951a-4afa-8645-743ad697bf3b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "eOVwpKdqeALWZheJ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        688,
+        -32
+      ],
+      "id": "cd614326-9a87-4145-ace0-1a92b3e396ad",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a2cd5070-bd70-4355-947c-4ad1735f01c2",
+              "name": "label_id",
+              "value": "={{  $json.data.find(item => item.name.toLowerCase().trim() == $('Email AI Agent').all()[0].json.output.label.toLowerCase().trim()\n  ).id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        -32
+      ],
+      "id": "997a9f25-fdf1-4884-a8db-eb81a54f26b9",
+      "name": "Get Label ID"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Edit Fields').item.json.id }}",
+        "labelIds": "={{ $json.label_id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1088,
+        -32
+      ],
+      "id": "799464c7-4153-416f-800a-bfb7535b186b",
+      "name": "Add label to message",
+      "webhookId": "30e18e15-df9d-44b2-a7ca-0328656dfcf0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "eOVwpKdqeALWZheJ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        176
+      ],
+      "id": "5099a467-c090-4458-b634-b2be25ed2530",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CWRBkrjubnNkb7J6",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=From: {{ $json.sender_email }}\nName: {{ $json.sender_name }}\nSubject: {{ $json.email_subject }}\n\nEmail Content:\n{{ $json.email_body }}\n\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "#Role:\nYou are an email triage assistant.  Given one email, choose exactly one label from this fixed allowed list using exact spelling and punctuation.  No other label is permitted.  Allowed labels:\n\"1: To respond\"\n\"2: FYI\"\n\"3: Comment\"\n\"4: Social Media\"\n\"5: Job Search\"\n\"6: Cold email\"\n\"7: Friends and Family\"\n\"8: Unclassified\"\n\nIf you are not confident (confidence < 0.75) or the email is ambiguous, output only the fallback uncertain JSON.  do not output anything outside the schema.\n\nSchema:\n{\n  \"label\": string\n  \"confidence\": number, format violation\n  \"reason\": string\n}\n\n#Instruction\nRules:\n- Only output one of the allowed labels when confident; exact match including number, colon, spacing and capitalization.  No synonyms, on extra labels like \"Job Search\" must be \"5: Job Search\".\n-Base label on intent / next step:\n   -\"1: To respond\": needs a direct response\n   -\"2: FYI\": Informational, no action\n   -\"3: Comment\": opinion / feedback not requiring reply\n   -\"4: Social Media\": any social media sites.  For example Quora\n   -\"5: Job Search\": any thing to do with finding a job, for example Glassdoor\n   -\"6: Cold email\": an offer from someone trying to sell or buy something. This includes subscriptions\n   -\"7: Friends and Family\": anything that sounds like it is from a friend or relative, for example from Z K or Dandel Derose or Klass\n   - 8: Unclassified\": all email with a confidence < 0.75 or doesn't fit the other labels\n\nFew shot examples (must match output exactly)\n\nEmail: \"10 new jobs at home?\"\nOutput: {\"label\":\"5: Job search\", \"confidence\": 0.99, \"reason\":\"Looking to apply for a job or offer positions.\"}\n\nEmail: \"Who is stronger. Pain or Itachi?\"\nOutput: {\"label\":\"4: Social Media\", \"confidence\": 0.91, \"reason\":\"Email is from Quora and social.\"}\n\nEmail: \"Status\"\nOutput: {\"label\":\"7: Friends and Family\", \"confidence\": 0.99, \"reason\":\"A caring sentiment or reply.\"}\n\nEmail: \"This week at Autocrit\"\nOutput: {\"label\":\"6: Cold Email\", \"confidence\": 0.89, \"reason\":\"Trying to upscale and have you buy more features.\"}\n\nEmail: \"Please provide Feedback\"\nOutput: {\"label\":\"3: Comment\", \"confidence\": 0.91, \"reason\":\"Requesting Information.\"}\n\nEmail: \"Please Answer\"\nOutput: {\"label\":\"1: To respond\", \"confidence\": 0.95, \"reason\":\"Looking for a personal response.\"}\n\nEmail: \"FW: To let you know.\"\nOutput: {\"label\":\"2: FYI\", \"confidence\": 0.87, \"reason\":\"FW is a forward and is usually just to inform\"}\n\nEmail: \"Make Money on the stock market\"\nOutput: {\"label\":\"8: Unclassified\", \"confidence\": 0.99, \"reason\":\"Spam and not in the other labels.\"}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        64,
+        -32
+      ],
+      "id": "d0bd0591-cbc2-412e-9c62-52f09d987d98",
+      "name": "Email AI Agent"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"label\": \"1: To respond\",\n\t\"confidence\": 0.9,\n    \"reason\": \"This applies because...\"  \n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        176
+      ],
+      "id": "01911bcc-7a37-4803-8cbb-d1cc0889a4ff",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "content": "##Labeller \n",
+        "height": 384,
+        "width": 1712,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -416,
+        -64
+      ],
+      "id": "5b2c9188-d4e1-4199-a9c0-6ef8efa0c3b4",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        []
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get many messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many messages": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace Me": {
+      "main": [
+        []
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Email AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many labels": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Get Label ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Label ID": {
+      "main": [
+        [
+          {
+            "node": "Add label to message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Email AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Get many labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Email AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add label to message": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "13cbbfb1-7c5d-4b52-ade7-0ed86d8ac277",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "39a9ce3324e681aedce0bcf6e5b2a1fd8b2b7f0d22efb3a6d439dfcba4d8fcb3"
+  },
+  "id": "S4MZ9bmcRTMbPt8s",
+  "tags": []
+}
