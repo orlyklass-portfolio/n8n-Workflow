@@ -1,0 +1,749 @@
+{
+  "name": "Lofi Creator",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -544,
+        32
+      ],
+      "id": "60bee7ba-563c-482a-a8fe-168b526a4947",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash-exp-image-generation",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.0-flash-exp-image-generation"
+        },
+        "prompt": "={{ $json.promptText }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "4aad5e5b-d39a-4e41-bc33-132588716eed",
+      "name": "Generate an image for video",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash-exp-image-generation",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.0-flash-exp-image-generation"
+        },
+        "prompt": "=#Context\n\nLooking to create a thumbnail for Phi Beta Sigma.  This should relate to a young person that wants to become a member or is already a member with themes that are relevant to today.  The vibe of the image should be lofi.  Should represent what the organization Phi Beta Sigma is about - either actual or stereotype.\n\n#Role\n\nYou are a graphic designer that specializes with current street themes and art\n\n#Audience\n\nUniversity students who are looking for lofi music they can relate too\n\n#Format\n\nOutput should be YouTube thumbnail format which is 1920 pixels by 1080 pixels.  It should be standard png or jpg.\n\n#instruction\n\nCreate a thumbnail for a lofi video.  Use the dimensions of the thumbnail.  Follow the principles used by popular content creators.  Use the colors of the fraternity. For example marquis Brownlee, Mr. Beast and Vidiq \n\n*Evaluate\n\nEvaluate it against other other top creators like marquis Brownlee, Mr. Beast and Vidiq and only produce it if it can be considered an A.\n\n# restrictions\n\nDo not make the video racist. Do not include any offensive items.  Do not include the organizations name or it's Greek letters or symbols.  The output should not be square.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "0cc598c7-094a-445f-9af1-51ca22672925",
+      "name": "Generate a thumbnail",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8188/prompt",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"prompt\": {\n    \"1\": {\n      \"class_type\": \"CheckpointLoaderSimple\",\n      \"inputs\": {\n        \"ckpt_name\": \"realisticVisionV60B1_v51HyperVAE.safetensors\"\n      }\n    },\n    \"2\": {\n      \"class_type\": \"CLIPTextEncode\",\n      \"inputs\": {\n        \"text\": {{ $json.promptText }},\n        \"clip\": [\"1\", 1]\n      }\n    },\n    \"3\": {\n      \"class_type\": \"CLIPTextEncode\",\n      \"inputs\": {\n        \"text\": \"blurry, distorted, low quality\",\n        \"clip\": [\"1\", 1]\n      }\n    },\n    \"4\": {\n      \"class_type\": \"EmptyLatentImage\",\n      \"inputs\": {\n        \"width\": 512,\n        \"height\": 768,\n        \"batch_size\": 1\n      }\n    },\n    \"5\": {\n      \"class_type\": \"KSampler\",\n      \"inputs\": {\n        \"seed\": 1234,\n        \"steps\": 20,\n        \"cfg\": 7,\n        \"sampler_name\": \"euler\",\n        \"scheduler\": \"karras\",\n        \"denoise\": 1,\n        \"model\": [\"1\", 0],\n        \"positive\": [\"2\", 0],\n        \"negative\": [\"3\", 0],\n        \"latent_image\": [\"4\", 0]\n      }\n    },\n    \"6\": {\n      \"class_type\": \"VAEDecode\",\n      \"inputs\": {\n        \"samples\": [\"5\", 0],\n        \"vae\": [\"1\", 2]\n      }\n    },\n    \"7\": {\n      \"class_type\": \"SaveImage\",\n      \"inputs\": {\n        \"images\": [\"6\", 0],\n        \"filename_prefix\": \"n8n_test\"\n      }\n    },\n    \"8\": {\n      \"class_type\": \"PreviewImage\",\n      \"inputs\": {\n        \"images\": [\"6\", 0]\n      }\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        208,
+        192
+      ],
+      "id": "ac76780c-dbd4-4476-9b31-3901ca21843b",
+      "name": "HTTP Request Image Creation"
+    },
+    {
+      "parameters": {
+        "url": "=http://127.0.0.1:8188/history/{{ $json.prompt_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        432,
+        192
+      ],
+      "id": "f0f51c23-774f-4188-8c63-4dc678ca1a35",
+      "name": "HTTP Request Image Retrieval"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8188/prompt",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"prompt\":\n  {\n  \"1\": {\n    \"inputs\": {\n      \"ckpt_name\": \"mm_sd_v15_v2.ckpt\"\n    },\n    \"class_type\": \"CheckpointLoaderSimple\",\n    \"_meta\": {\n      \"title\": \"Load Checkpoint\"\n    }\n  },\n  \"3\": {\n    \"inputs\": {\n      \"text\": {{ $json.promptText }},\n      \"clip\": [\n        \"13\",\n        1\n      ]\n    },\n    \"class_type\": \"CLIPTextEncode\",\n    \"_meta\": {\n      \"title\": \"CLIP Text Encode (Prompt)\"\n    }\n  },\n  \"4\": {\n    \"inputs\": {\n      \"width\": 512,\n      \"height\": 512,\n      \"batch_size\": 5\n    },\n    \"class_type\": \"EmptyLatentImage\",\n    \"_meta\": {\n      \"title\": \"Empty Latent Image\"\n    }\n  },\n  \"5\": {\n    \"inputs\": {\n      \"seed\": 747927160571175,\n      \"steps\": 10,\n      \"cfg\": 7,\n      \"sampler_name\": \"euler\",\n      \"scheduler\": \"beta\",\n      \"denoise\": 1,\n      \"model\": [\n        \"11\",\n        0\n      ],\n      \"positive\": [\n        \"3\",\n        0\n      ],\n      \"negative\": [\n        \"9\",\n        0\n      ],\n      \"latent_image\": [\n        \"4\",\n        0\n      ]\n    },\n    \"class_type\": \"KSampler\",\n    \"_meta\": {\n      \"title\": \"KSampler\"\n    }\n  },\n  \"6\": {\n    \"inputs\": {\n      \"samples\": [\n        \"5\",\n        0\n      ],\n      \"vae\": [\n        \"13\",\n        2\n      ]\n    },\n    \"class_type\": \"VAEDecode\",\n    \"_meta\": {\n      \"title\": \"VAE Decode\"\n    }\n  },\n  \"9\": {\n    \"inputs\": {\n      \"text\": \"Nothing to add\",\n      \"clip\": [\n        \"13\",\n        1\n      ]\n    },\n    \"class_type\": \"CLIPTextEncode\",\n    \"_meta\": {\n      \"title\": \"CLIP Text Encode (Prompt)\"\n    }\n  },\n  \"10\": {\n    \"inputs\": {\n      \"start_percent\": 0,\n      \"inherit_missing\": true,\n      \"guarantee_steps\": 1\n    },\n    \"class_type\": \"ADE_AnimateDiffKeyframe\",\n    \"_meta\": {\n      \"title\": \"AnimateDiff Keyframe 🎭🅐🅓\"\n    }\n  },\n  \"11\": {\n    \"inputs\": {\n      \"model\": [\n        \"13\",\n        0\n      ]\n    },\n    \"class_type\": \"ADE_AnimateDiffUnload\",\n    \"_meta\": {\n      \"title\": \"AnimateDiff Unload 🎭🅐🅓\"\n    }\n  },\n  \"12\": {\n    \"inputs\": {\n      \"model_name\": \"mm_sd_v15_v2.ckpt\",\n      \"beta_schedule\": \"autoselect\"\n    },\n    \"class_type\": \"ADE_AnimateDiffLoaderGen1\",\n    \"_meta\": {\n      \"title\": \"AnimateDiff Loader 🎭🅐🅓①\"\n    }\n  },\n  \"13\": {\n    \"inputs\": {\n      \"ckpt_name\": \"realisticVisionV60B1_v51HyperVAE.safetensors\"\n    },\n    \"class_type\": \"CheckpointLoaderSimple\",\n    \"_meta\": {\n      \"title\": \"Load Checkpoint\"\n    }\n  },\n  \"18\": {\n    \"inputs\": {\n      \"images\": [\n        \"6\",\n        0\n      ]\n    },\n    \"class_type\": \"PreviewImage\",\n    \"_meta\": {\n      \"title\": \"Preview Image\"\n    }\n  },\n  \"19\": {\n    \"inputs\": {\n      \"filename_prefix\": \"Animate%date-yyyy-MM-dd%\",\n      \"images\": [\n        \"6\",\n        0\n      ]\n    },\n    \"class_type\": \"SaveImage\",\n    \"_meta\": {\n      \"title\": \"Save Image\"\n    }\n  },\n  \"20\": {\n    \"inputs\": {\n      \"fps\": 24,\n      \"images\": [\n        \"6\",\n        0\n      ]\n    },\n    \"class_type\": \"CreateVideo\",\n    \"_meta\": {\n      \"title\": \"Create Video\"\n    }\n  },\n  \"21\": {\n    \"inputs\": {\n      \"filename_prefix\": \"Animate%date-yyyy-MM-dd%\",\n      \"format\": \"mp4\",\n      \"codec\": \"auto\",\n      \"video-preview\": \"\",\n      \"video\": [\n        \"20\",\n        0\n      ]\n    },\n    \"class_type\": \"SaveVideo\",\n    \"_meta\": {\n      \"title\": \"Save Video\"\n    }\n  }\n}\n}  ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        208,
+        368
+      ],
+      "id": "d347e165-e2a7-4a83-a797-44d1927ce8ea",
+      "name": "HTTP Request Video Creation"
+    },
+    {
+      "parameters": {
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        416,
+        368
+      ],
+      "id": "1190aaf5-ccad-4d31-ab19-5b16b44a5c3b",
+      "name": "Wait",
+      "webhookId": "de06f78c-6dac-416a-9d4f-163ca132134e"
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:8188/view?filename=your_video.mp4",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        608,
+        368
+      ],
+      "id": "4ff6070f-7f41-4aec-9520-37d2b766df8d",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "modelId": {
+          "__rl": true,
+          "value": "models/veo-2.0-generate-001",
+          "mode": "list",
+          "cachedResultName": "models/veo-2.0-generate-001"
+        },
+        "prompt": "Take the input image and animate it.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "dbbdbf91-6bc0-4bf0-a576-6747b1c16761",
+      "name": "Generate a video",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d8f629bc-205d-48e7-9560-992eb54331c3",
+              "name": "promptText",
+              "value": "\"#Context  Looking to create a lo-fi images for Phi Beta Sigma.  This should relate to a young person that wants to become a member or is already a member with themes that are relevant to today.  The vibe of the image should be lofi mixed with the popular anime bleach.  Should represent what the organization Phi Beta Sigma about.  #Role  You are a graphic designer / anime artist that specializes with current street themes and art  #Audience  Young black university students who are looking for lofi music they can relate too  #Format  Output should be 16x9.  It should have the warm lighting associated with lofi.  It should be standard jpg.  #instruction  Create three images for a lofi video.  It should have the same light, dimly lit vibe with a young black man studying in it.  The young man should appear as if he's in the world of bleach. Make the image similar to the anime Bleach  in artistic style.  *Evaluate  Evaluate it against other lofi images and only produce it if it can be considered an A.  Explain in the output why it's an A.  # restrictions  Do not make the video racist. Do not include any offensive items.  Do not make it appear as if it's in the daytime.\"",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {
+          "dotNotation": false
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -208,
+        32
+      ],
+      "id": "afdb705c-c447-460a-bf83-567bd8d1b0f2",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -160,
+        -592
+      ],
+      "id": "12962a3b-df79-4a43-8571-9f8941199be4",
+      "name": "When chat message received",
+      "webhookId": "b9617793-01af-4fab-a687-ccc1c2e5996c"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f45a0a8c-41b3-4efc-9125-064219b941a0",
+              "name": "message",
+              "value": "=[{\"role\": \"user\", \"content\": \"{{ $json.chatInput }}\"}]",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -416,
+        -928
+      ],
+      "id": "7cfc5a37-b0d9-40e5-879d-d369e2d167fc",
+      "name": "Set Field Grok"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        304,
+        -432
+      ],
+      "id": "a21278c4-54b9-43a2-942f-3d6243e2170e",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "grok-2-1212",
+        "options": {
+          "maxTokens": 100,
+          "temperature": 0.5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatXAiGrok",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -224
+      ],
+      "id": "e6b8ba8e-b1e7-43aa-bac2-456708331960",
+      "name": "xAI Grok Chat Model",
+      "credentials": {
+        "xAiApi": {
+          "id": "",
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "message": "={{ $json.text }}",
+        "waitUserReply": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1,
+      "position": [
+        656,
+        -432
+      ],
+      "id": "af26ac44-756a-4861-8333-a4197c4bb80e",
+      "name": "Respond to Chat"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f412884b-85bc-431d-af1c-8e6e3421c262",
+              "name": "responseText",
+              "value": "={{ $json.llmOutput }}",
+              "type": "string"
+            },
+            {
+              "id": "71e6ca86-5716-4ee1-a100-c7b13e1e431a",
+              "name": "tokenUsage",
+              "value": "={{ $json.usage }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        864,
+        -400
+      ],
+      "id": "81a7cd16-10be-4fdd-aa1b-0e78d24fc862",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.x.ai/v1/images/generations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": ""
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"grok-2-image-1212\",\n  \"prompt\": {{ JSON.stringify($json.prompt) }},\n  \"n\": 3,\n  \"width\": 1920,\n  \"height\": 1080,\n  \"x-debug-prompt-length\": \"{{ $json.prompt.length }}\",\n  \"response_format\": \"url\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        608,
+        -640
+      ],
+      "id": "960d03d0-63fc-4d09-b121-08c6680ed996",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "45f3145a-155d-4bb9-b1d6-ca1a2c633efe",
+              "name": "isImagePrompt",
+              "value": "={{ $json.chatInput.toLowerCase().includes(\"image\") || $json.chatInput.toLowerCase().includes(\"generate picture\") }}",
+              "type": "boolean"
+            },
+            {
+              "id": "7d994507-6a9f-4392-88e7-ffcb5085df51",
+              "name": "prompt",
+              "value": "={{ $json.chatInput || \"A futuristic city at night\" }}",
+              "type": "string"
+            },
+            {
+              "id": "15c5974b-61c2-4a94-a77c-ffa1aecd1f9a",
+              "name": "message",
+              "value": "=[{\"role\": \"user\", \"content\": \"{{ $json.chatInput }}\"}]",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        80,
+        -608
+      ],
+      "id": "4a07a82c-73fe-4349-9daf-9173d8e24b0b",
+      "name": "Set Field Grok http"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2d2fffc6-f246-4082-95e0-6d00a6501c2a",
+              "leftValue": "={{ $json.isImagePrompt.toString()}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        -608
+      ],
+      "id": "b594dd84-6d86-4038-80a0-fbbdd1876713",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.imageUrl}}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "imageData"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1024,
+        -640
+      ],
+      "id": "44b8f603-566c-4bd3-b05a-41872559a726",
+      "name": "HTTP Request Get Image"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1184,
+        -544
+      ],
+      "id": "faa6eaf9-fe62-430a-b352-e28b17f46e98",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "message": "={{ $json.text }}",
+        "waitUserReply": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1,
+      "position": [
+        1616,
+        -544
+      ],
+      "id": "f55f3245-4a79-452b-93e0-f007a8be4771",
+      "name": "Respond to Chat1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "82468b1e-40cf-4cca-9aae-00f235130115",
+              "name": "imageUrl",
+              "value": "={{ $json.data[0].url }}",
+              "type": "string"
+            },
+            {
+              "id": "b3322df1-41ea-4895-8ac9-8d9b820ddc9d",
+              "name": "generatedAt",
+              "value": "={{ new Date().toISOString()}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        816,
+        -640
+      ],
+      "id": "e1d6de9b-5192-4ee3-a182-5dcdba8ae60d",
+      "name": "Set Output Fields"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatXAiGrok",
+      "typeVersion": 1,
+      "position": [
+        -528,
+        -720
+      ],
+      "id": "9e385c52-5747-4478-8a17-703a20155e1f",
+      "name": "xAI Grok Chat Model1",
+      "credentials": {
+        "xAiApi": {
+          "id": "",
+          "name": "xAi_API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate an image for video": {
+      "main": [
+        [
+          {
+            "node": "Generate a thumbnail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate a thumbnail": {
+      "main": [
+        []
+      ]
+    },
+    "HTTP Request Image Creation": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request Image Retrieval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request Image Retrieval": {
+      "main": [
+        []
+      ]
+    },
+    "HTTP Request Video Creation": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request Video Creation",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Request Image Creation",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Generate an image for video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Set Field Grok http",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Field Grok": {
+      "main": [
+        []
+      ]
+    },
+    "xAI Grok Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Respond to Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Chat": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Field Grok http": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Set Output Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "HTTP Request Get Image": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Respond to Chat1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Output Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request Get Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9994f5fc-58e2-4305-bef3-f735bcdbbe32",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "39a9ce3324e681aedce0bcf6e5b2a1fd8b2b7f0d22efb3a6d439dfcba4d8fcb3"
+  },
+  "id": "P0NiqBsq5Lb4LWKi",
+  "tags": []
+}
