@@ -1,0 +1,806 @@
+{
+  "name": "First Rag",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "https://drive.google.com/drive/folders/1lshx5_8u3c-2Dy1wf-L569I-yCVfH-6x",
+          "mode": "url"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        96
+      ],
+      "id": "d0cea251-16ef-4553-933b-b8a93801dbc5",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "DypKR1AMTvLtjxtb",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0fe25fd6-98fa-46e9-923c-f99f31f15f14",
+              "name": "file_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "58f5db14-9bf9-48a8-94e2-6ec9bda3a817",
+              "name": "file_type",
+              "value": "={{ $json.mimeType }}",
+              "type": "string"
+            },
+            {
+              "id": "91a6fad1-dfd6-4cae-b176-cfcd287e2398",
+              "name": "file_name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "640f7910-756e-476b-9bc6-919e17dbc57c",
+              "name": "file_url",
+              "value": "={{ $json.webViewLink }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        192
+      ],
+      "id": "28432735-13e5-4b65-ba7b-1f0081f17110",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.file_type }}",
+                    "rightValue": "application/pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "287c36ee-77d3-4fe1-a03d-64f576c35af7"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PDF"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        448,
+        192
+      ],
+      "id": "67c08851-ab59-40e3-83fb-ff8fac0fce0d",
+      "name": "Switch"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        336,
+        368
+      ],
+      "id": "5c470913-84c8-467d-80e4-284e326298ed",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.file_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        672,
+        96
+      ],
+      "id": "9fe72b47-a3d2-47cd-ac58-6930c2225270",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "DypKR1AMTvLtjxtb",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        896,
+        96
+      ],
+      "id": "aeed48b5-5796-412f-b044-e4517586f4b5",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "n8n-test-2",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        1120,
+        96
+      ],
+      "id": "a9f85fed-c069-4a1d-9960-a70059278dc3",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "DcVS0Ssw26yM4Ajg",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1072,
+        304
+      ],
+      "id": "ddd4103c-a15c-427d-ba01-7c6688bb62e3",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CWRBkrjubnNkb7J6",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }} || {{ $json.data }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "file_name",
+                "value": "={{ $('Edit Fields').item.json.file_name }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1264,
+        320
+      ],
+      "id": "e808b78c-8712-4807-9ded-6cc4218de8d6",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "https://drive.google.com/drive/folders/1lshx5_8u3c-2Dy1wf-L569I-yCVfH-6x",
+          "mode": "url"
+        },
+        "event": "fileUpdated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        288
+      ],
+      "id": "4b5f7d72-64ad-4bf2-a60f-75f5246d08e4",
+      "name": "Google Drive Trigger1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "DypKR1AMTvLtjxtb",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## RAG Update\n",
+        "height": 480,
+        "width": 1648,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        0
+      ],
+      "id": "4bf79586-3a89-4669-8436-dd920a02d8af",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        400,
+        -624
+      ],
+      "id": "429fabb6-c189-4c62-ab1c-73e725a0c466",
+      "name": "When chat message received",
+      "webhookId": "63fba1c5-7952-4763-af8a-24b2100c1a1f"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n-test-2-k29yc2t.svc.aped-4627-b74a.pinecone.io/vectors/delete",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Api-Key",
+              "value": "pcsk_5QmqgK_GxPfaCyf54AhNrGYGJXau6SQ7Csh7WBWpahVThTrzu2pBifCvpps9bYceLf1GLa"
+            },
+            {
+              "name": "X-Pinecone-API-Version",
+              "value": "2025-04"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"namespace\": \"__default__\",\n  \"filter\": {\n    \"file_name\": {\n    \"$eq\": \"your-file_name.pdf\"\n  }\n } \n  \n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        336,
+        32
+      ],
+      "id": "3405ed51-c533-492f-afee-d7c95987a41e",
+      "name": "HTTP Request - to Delete records"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are a helpful assistant.  You give concise and clear examples.  You don't repeat anything.  You don't answer anything you don't know.  Your answers are short and concise unless asked by the user.\n\nYou always use the vector database as reference for your answers."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        656,
+        -624
+      ],
+      "id": "458222fc-c7ab-4307-86b9-f6d596ac08b6",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        624,
+        -400
+      ],
+      "id": "f4185ccb-63df-4e61-ac1b-8db59d299dce",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CWRBkrjubnNkb7J6",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "For all questions use this database.  USE IT ALWAYS!  If you don't know the answer here, say you don't know the answer to the question and get lost.  Go ask your supervisor.",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "n8n-test-2",
+          "mode": "list",
+          "cachedResultName": "n8n-test-2"
+        },
+        "topK": 20,
+        "useReranker": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        752,
+        -400
+      ],
+      "id": "6edd6ba9-22ed-4139-b53b-119f168b6ded",
+      "name": "Pinecone Vector Store1",
+      "credentials": {
+        "pineconeApi": {
+          "id": "DcVS0Ssw26yM4Ajg",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        672,
+        -192
+      ],
+      "id": "9fe303c8-1073-49e5-9a39-91832ac78dfa",
+      "name": "Embeddings Google Gemini1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CWRBkrjubnNkb7J6",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "topN": 4
+      },
+      "type": "@n8n/n8n-nodes-langchain.rerankerCohere",
+      "typeVersion": 1,
+      "position": [
+        896,
+        -192
+      ],
+      "id": "d2691927-47cf-4ba9-ace1-1aac11978f09",
+      "name": "Reranker Cohere",
+      "credentials": {
+        "cohereApi": {
+          "id": "UeVHElxNaAwj89PE",
+          "name": "CohereApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Chatbox\n",
+        "height": 640,
+        "width": 1648,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        -688
+      ],
+      "id": "fa95fb6c-7f79-4e53-a061-ee7c74e93403",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.file_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        672,
+        288
+      ],
+      "id": "27e1a719-dc1a-40f7-91d0-f6e6837eb7b7",
+      "name": "Download file1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "DypKR1AMTvLtjxtb",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        896,
+        288
+      ],
+      "id": "92c859b7-fb74-4722-aa6f-8b98667ec125",
+      "name": "Extract from File1"
+    }
+  ],
+  "pinData": {
+    "Google Drive Trigger": [
+      {
+        "json": {
+          "parents": [
+            "1lshx5_8u3c-2Dy1wf-L569I-yCVfH-6x"
+          ],
+          "lastModifyingUser": {
+            "displayName": "Z K",
+            "kind": "drive#user",
+            "me": true,
+            "permissionId": "10593781025946549208",
+            "emailAddress": "orlando.klass@gmail.com",
+            "photoLink": "https://lh3.googleusercontent.com/a/ACg8ocI6_FUVmBGP6F1BL4-CRFWwdMh6Q0AbDn6EvVoRdvYIxxAdTg=s64"
+          },
+          "owners": [
+            {
+              "displayName": "Z K",
+              "kind": "drive#user",
+              "me": true,
+              "permissionId": "10593781025946549208",
+              "emailAddress": "orlando.klass@gmail.com",
+              "photoLink": "https://lh3.googleusercontent.com/a/ACg8ocI6_FUVmBGP6F1BL4-CRFWwdMh6Q0AbDn6EvVoRdvYIxxAdTg=s64"
+            }
+          ],
+          "permissions": [
+            {
+              "kind": "drive#permission",
+              "id": "10593781025946549208",
+              "type": "user",
+              "emailAddress": "orlando.klass@gmail.com",
+              "role": "owner",
+              "displayName": "Z K",
+              "photoLink": "https://lh3.googleusercontent.com/a/ACg8ocI6_FUVmBGP6F1BL4-CRFWwdMh6Q0AbDn6EvVoRdvYIxxAdTg=s64",
+              "deleted": false,
+              "pendingOwner": false
+            }
+          ],
+          "spaces": [
+            "drive"
+          ],
+          "capabilities": {
+            "canAcceptOwnership": false,
+            "canAddChildren": false,
+            "canAddMyDriveParent": false,
+            "canChangeCopyRequiresWriterPermission": true,
+            "canChangeItemDownloadRestriction": true,
+            "canChangeSecurityUpdateEnabled": false,
+            "canChangeViewersCanCopyContent": true,
+            "canComment": true,
+            "canCopy": true,
+            "canDelete": true,
+            "canDisableInheritedPermissions": false,
+            "canDownload": true,
+            "canEdit": true,
+            "canEnableInheritedPermissions": true,
+            "canListChildren": false,
+            "canModifyContent": true,
+            "canModifyContentRestriction": true,
+            "canModifyEditorContentRestriction": true,
+            "canModifyOwnerContentRestriction": true,
+            "canModifyLabels": false,
+            "canMoveChildrenWithinDrive": false,
+            "canMoveItemIntoTeamDrive": true,
+            "canMoveItemOutOfDrive": true,
+            "canMoveItemWithinDrive": true,
+            "canReadLabels": false,
+            "canReadRevisions": true,
+            "canRemoveChildren": false,
+            "canRemoveContentRestriction": false,
+            "canRemoveMyDriveParent": true,
+            "canRename": true,
+            "canShare": true,
+            "canTrash": true,
+            "canUntrash": true
+          },
+          "permissionIds": [
+            "10593781025946549208"
+          ],
+          "linkShareMetadata": {
+            "securityUpdateEligible": false,
+            "securityUpdateEnabled": true
+          },
+          "downloadRestrictions": {
+            "itemDownloadRestriction": {
+              "restrictedForReaders": false,
+              "restrictedForWriters": false
+            },
+            "effectiveDownloadRestrictionWithContext": {
+              "restrictedForReaders": false,
+              "restrictedForWriters": false
+            }
+          },
+          "kind": "drive#file",
+          "id": "1KI8HIfO9g_4wvNfg9Xth0ZDmTeTAZGQu",
+          "name": "Ageism is bad and should be reporte.txt",
+          "mimeType": "text/plain",
+          "starred": false,
+          "trashed": false,
+          "explicitlyTrashed": false,
+          "version": "3",
+          "webContentLink": "https://drive.google.com/uc?id=1KI8HIfO9g_4wvNfg9Xth0ZDmTeTAZGQu&export=download",
+          "webViewLink": "https://drive.google.com/file/d/1KI8HIfO9g_4wvNfg9Xth0ZDmTeTAZGQu/view?usp=drivesdk",
+          "iconLink": "https://drive-thirdparty.googleusercontent.com/16/type/text/plain",
+          "hasThumbnail": true,
+          "thumbnailLink": "https://lh3.googleusercontent.com/drive-storage/AJQWtBOgNbfrSt8LYP_-Ebequ265IA6XY9Q3tS4jm5XnRbRzElcb7xjl6WZyfjsJuEsdmdT2_v1r8TxgSIxkBKMP-WMEwEyK__tL2HyPobFZ-ROKv_Q=s220",
+          "thumbnailVersion": "1",
+          "viewedByMe": true,
+          "viewedByMeTime": "2025-10-11T22:11:54.049Z",
+          "createdTime": "2025-10-11T22:11:54.049Z",
+          "modifiedTime": "2025-10-11T22:09:43.000Z",
+          "modifiedByMeTime": "2025-10-11T22:09:43.000Z",
+          "modifiedByMe": true,
+          "shared": false,
+          "ownedByMe": true,
+          "viewersCanCopyContent": true,
+          "copyRequiresWriterPermission": false,
+          "writersCanShare": true,
+          "originalFilename": "Ageism is bad and should be reporte.txt",
+          "fullFileExtension": "txt",
+          "fileExtension": "txt",
+          "md5Checksum": "e132d945fc4aaebf7ae53e388cc06a94",
+          "sha1Checksum": "d22a827ad5afc7daeec1d38022ff35954faefefc",
+          "sha256Checksum": "5f179964945b575590c69144ded02f71c6ddcc3f7c65f8c2515ed8e453641458",
+          "size": "55",
+          "quotaBytesUsed": "55",
+          "headRevisionId": "0B1TR1X4T9mVuWlBTK0NQejUrRWV6eVVlcVJKZ3VITnRuaThFPQ",
+          "isAppAuthorized": false,
+          "inheritedPermissionsDisabled": false
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reranker Cohere": {
+      "ai_reranker": [
+        [
+          {
+            "node": "Pinecone Vector Store1",
+            "type": "ai_reranker",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file1": {
+      "main": [
+        [
+          {
+            "node": "Extract from File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File1": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "84376121-c909-4aca-a87d-3b2f62df0f9d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "39a9ce3324e681aedce0bcf6e5b2a1fd8b2b7f0d22efb3a6d439dfcba4d8fcb3"
+  },
+  "id": "hm77MZbGbvSQhCdN",
+  "tags": []
+}
